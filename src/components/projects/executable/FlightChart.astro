@@ -1,0 +1,115 @@
+---
+// Figure 3 of the paper: the success rate per band of the longest flight, per generator, with real motion capture as
+// a dashed line. One tracker at a time; the data is in src/data/projects/plausible-not-executable.ts.
+import './colors.css';
+---
+<figure class="viz pne-flight">
+  <div class="viz__head">
+    <p class="viz__title">Success falls with how long a motion is in the air</p>
+    <p class="viz__sub">Share of motions the simulated G1 executes, per band of the longest flight; 95% intervals on hover</p>
+  </div>
+  <div class="viz-controls">
+    <div class="viz-seg" role="group" aria-label="Tracker" data-trackers></div>
+    <label class="pne-flight__real"><input type="checkbox" data-real checked /> real motion capture</label>
+  </div>
+  <div class="viz-legend" data-legend></div>
+  <div class="viz__plot" data-plot></div>
+  <figcaption class="viz__caption">
+    From Figure 3 of the paper. Each line is one generator, pooled over both prompt sets; the dashed line is real motion
+    capture (BMLmovi) through the same pipeline, which has too few clips in the shortest band to report. Hover or tab to a
+    point for its count and interval.
+  </figcaption>
+  <details>
+    <summary>Show as a table</summary>
+    <div class="table-wrap"><table data-table></table></div>
+  </details>
+</figure>
+
+<style>
+  .pne-flight__real { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+</style>
+
+<script>
+  import { onEachPage, responsive, svgEl, svgText, linear, makeTooltip } from '@/scripts/viz';
+  import { flight } from '@/data/projects/plausible-not-executable';
+
+  const COLOR: Record<string, string> = { 'MDM-1000': 'var(--g-mdm1000)', 'MDM-50': 'var(--g-mdm50)', MoMask: 'var(--g-mm)',
+    MotionDiffuse: 'var(--g-md)', 'Real (BMLmovi)': 'var(--g-real)' };
+  const BINS = ['no flight', '< 0.2 s', '0.2–0.3', '0.3–0.4', '0.4–0.5', '≥ 0.5 s'];
+
+  onEachPage('.pne-flight', (root) => {
+    const plot = root.querySelector<HTMLElement>('[data-plot]')!;
+    const seg = root.querySelector<HTMLElement>('[data-trackers]')!;
+    const real = root.querySelector<HTMLInputElement>('[data-real]')!;
+    const table = root.querySelector<HTMLTableElement>('[data-table]')!;
+    const legend = root.querySelector<HTMLElement>('[data-legend]')!;
+    const tip = makeTooltip(plot);
+    let k = 0;
+
+    for (const s of flight.trackers[0].series) {
+      const span = document.createElement('span'); const i = document.createElement('i');
+      i.style.background = COLOR[s.name]; i.style.color = COLOR[s.name]; if (s.real) i.className = 'dash';
+      span.append(i, s.real ? 'real motion capture' : s.name); legend.appendChild(span);
+    }
+    flight.trackers.forEach((t, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t.name; b.setAttribute('aria-pressed', String(i === 0));
+      b.addEventListener('click', () => { k = i; seg.querySelectorAll('button').forEach((o, j) => o.setAttribute('aria-pressed', String(j === i))); fill(); redraw(); });
+      seg.appendChild(b);
+    });
+    real.addEventListener('change', () => redraw());
+
+    const fill = () => {
+      const t = flight.trackers[k];
+      table.replaceChildren();
+      const head = table.createTHead().insertRow();
+      for (const h of ['Longest flight', ...t.series.map((s) => (s.real ? 'Real' : s.name))]) { const th = document.createElement('th'); th.textContent = h; head.appendChild(th); }
+      const body = table.createTBody();
+      BINS.forEach((b, i) => {
+        const tr = body.insertRow(); tr.insertCell().textContent = b;
+        for (const s of t.series) { const p = s.points[i]; tr.insertCell().textContent = p.rate === null ? `n = ${p.n}` : `${p.rate.toFixed(0)}% (n = ${p.n})`; }
+      });
+    };
+
+    const draw = (width: number) => {
+      plot.replaceChildren(tip.el); tip.hide();
+      const t = flight.trackers[k];
+      const H = Math.round(Math.min(320, Math.max(230, width * 0.55)));
+      const left = 38, right = 14, top = 10, bottom = H - 44;
+      const x = linear(0, BINS.length - 1, left + 16, width - right - 16);
+      const y = linear(0, 100, bottom, top);
+      const svg = svgEl('svg', { viewBox: `0 0 ${width} ${H}`, role: 'img',
+        'aria-label': `${t.name}: success is high for short or no flights and falls for flights of 0.4 s or more, for every generator.` }, plot);
+      for (const v of [0, 25, 50, 75, 100]) {
+        svgEl('line', { x1: left, x2: width - right, y1: y(v), y2: y(v), class: v === 0 ? 'axis' : 'grid' }, svg);
+        svgText(svg, left - 6, y(v) + 4, `${v}%`, { 'text-anchor': 'end' });
+      }
+      BINS.forEach((b, i) => svgText(svg, x(i), bottom + 18, width < 460 && i % 2 ? '' : b, { 'text-anchor': 'middle' }));
+      svgText(svg, (left + width - right) / 2, bottom + 36, 'longest flight of the motion', { 'text-anchor': 'middle' });
+      for (const s of t.series) {
+        if (s.real && !real.checked) continue;
+        const pts = s.points.map((p, i) => [i, p.rate] as const).filter((p) => p[1] !== null) as [number, number][];
+        svgEl('polyline', { points: pts.map(([i, v]) => `${x(i)},${y(v)}`).join(' '), fill: 'none', 'stroke-width': s.real ? 2 : 2.2,
+          'stroke-dasharray': s.real ? '5 4' : '', 'stroke-linejoin': 'round', style: `stroke: ${COLOR[s.name]}` }, svg);
+        for (const [i, v] of pts) {
+          const p = s.points[i];
+          const c = svgEl('circle', { cx: x(i), cy: y(v), r: 3.6, tabindex: 0, style: `fill: ${COLOR[s.name]}; stroke: var(--viz-surface)`, 'stroke-width': 1.5,
+            'aria-label': `${s.name}, ${BINS[i]}: ${v.toFixed(0)}% of ${p.n} motions executed` }, svg);
+          const show = () => {
+            const sc = plot.getBoundingClientRect().width / width;
+            tip.show(x(i) * sc, y(v) * sc, `${s.real ? 'Real motion capture' : s.name} · ${BINS[i]}`, [
+              { value: `${v.toFixed(0)}%`, label: 'executed', color: COLOR[s.name] },
+              { value: `${p.lo!.toFixed(0)} to ${p.hi!.toFixed(0)}%`, label: '95% interval' },
+              { value: `${p.n}`, label: 'motions' },
+            ]);
+          };
+          c.addEventListener('pointerenter', show); c.addEventListener('focus', show);
+          c.addEventListener('pointerleave', () => tip.hide()); c.addEventListener('blur', () => tip.hide());
+        }
+      }
+    };
+
+    let redraw = () => {};
+    responsive(plot, (w) => { redraw = () => draw(w); draw(w); });
+    fill();
+  });
+</script>

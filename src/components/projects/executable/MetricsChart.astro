@@ -1,0 +1,125 @@
+---
+// Figure 4 of the paper as a dot plot: each metric's AUROC for failure over all motions, and within bands of flight
+// length (intensity held roughly fixed). A switch moves the dots between the two; the gain over the four intensity
+// descriptors is printed per row.
+import './colors.css';
+---
+<figure class="viz pne-metrics">
+  <div class="viz__head">
+    <p class="viz__title">Once intensity is held fixed, the metrics add little</p>
+    <p class="viz__sub">AUROC for “the robot cannot follow”, 0.5 is chance; right column: gain over four intensity descriptors</p>
+  </div>
+  <div class="viz-controls">
+    <div class="viz-seg" role="group" aria-label="Which motions" data-mode>
+      <button type="button" data-m="pooled" aria-pressed="true">all motions</button>
+      <button type="button" data-m="band" aria-pressed="false">within a flight band</button>
+    </div>
+    <div class="viz-seg" role="group" aria-label="Tracker" data-trackers></div>
+  </div>
+  <div class="viz-legend">
+    <span><i class="dot" style="background: var(--ink-2)"></i>kinematic metric (on joints or the body surface)</span>
+    <span><i class="dot" style="background: var(--g-mdm50)"></i>balance or posture</span>
+    <span><i class="dot" style="background: var(--fail)"></i>pose check</span>
+  </div>
+  <div class="viz__plot" data-plot></div>
+  <figcaption class="viz__caption">
+    From Figure 4 of the paper. “Within a flight band” compares motions only with others whose longest flight falls in the
+    same band, then pools the bands. The gain is how much a metric adds to a predictor that already has the four intensity
+    descriptors (longest flight, pelvis rise, root and joint speed), in cross-validated AUROC. Lines are 95% intervals.
+  </figcaption>
+  <details>
+    <summary>Show as a table</summary>
+    <div class="table-wrap"><table data-table></table></div>
+  </details>
+</figure>
+
+<script>
+  import { onEachPage, responsive, svgEl, svgText, linear, makeTooltip, fmt, fmtSigned, reducedMotion } from '@/scripts/viz';
+  import { metrics } from '@/data/projects/plausible-not-executable';
+
+  const KIND_COLOR: Record<string, string> = { kinematic: 'var(--ink-2)', balance: 'var(--g-mdm50)', posture: 'var(--g-mdm50)', pose: 'var(--fail)' };
+
+  onEachPage('.pne-metrics', (root) => {
+    const plot = root.querySelector<HTMLElement>('[data-plot]')!;
+    const segT = root.querySelector<HTMLElement>('[data-trackers]')!;
+    const modeBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-m]')];
+    const table = root.querySelector<HTMLTableElement>('[data-table]')!;
+    const tip = makeTooltip(plot);
+    let k = 0, mode: 'pooled' | 'band' = 'pooled';
+    let dots: { g: SVGGElement; row: (typeof metrics)[number] }[] = [];
+    let xs = linear(0.35, 0.95, 0, 1);
+
+    metrics[0].trackers.forEach((t, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t.tracker; b.setAttribute('aria-pressed', String(i === 0));
+      b.addEventListener('click', () => { k = i; segT.querySelectorAll('button').forEach((o, j) => o.setAttribute('aria-pressed', String(j === i))); fill(); redraw(); });
+      segT.appendChild(b);
+    });
+    modeBtns.forEach((b) => b.addEventListener('click', () => {
+      mode = b.dataset.m as typeof mode; modeBtns.forEach((o) => o.setAttribute('aria-pressed', String(o === b))); move();
+    }));
+
+    const fill = () => {
+      table.replaceChildren();
+      const head = table.createTHead().insertRow();
+      for (const h of ['Metric', 'All motions', 'Within a flight band', 'Gain over intensity']) { const th = document.createElement('th'); th.textContent = h; head.appendChild(th); }
+      const body = table.createTBody();
+      for (const r of metrics) {
+        const t = r.trackers[k]; const tr = body.insertRow();
+        for (const v of [r.label, fmt(t.pooled[0], 3), fmt(t.band[0], 3), `${fmtSigned(t.gain[0], 3)} [${fmtSigned(t.gain[1], 3)}, ${fmtSigned(t.gain[2], 3)}]`]) tr.insertCell().textContent = v;
+      }
+    };
+
+    // move the dots and intervals to the selected AUROC, animated unless the visitor asks for reduced motion
+    const move = (animate = true) => {
+      for (const { g, row } of dots) {
+        const v = row.trackers[k][mode];
+        const ci = g.querySelector('line')!, dot = g.querySelector('circle')!;
+        for (const el of [ci, dot]) el.style.transition = animate && !reducedMotion() ? 'all 0.5s ease' : 'none';
+        ci.setAttribute('x1', String(xs(v[1]))); ci.setAttribute('x2', String(xs(v[2]))); dot.setAttribute('cx', String(xs(v[0])));
+        g.setAttribute('aria-label', `${row.label}: AUROC ${fmt(v[0], 3)} ${mode === 'band' ? 'within flight bands' : 'over all motions'}`);
+      }
+    };
+
+    const draw = (width: number) => {
+      plot.replaceChildren(tip.el); tip.hide();
+      const narrow = width < 520;
+      const rowH = 26, top = 22, labelW = narrow ? 118 : 160, gainW = narrow ? 52 : 70;
+      const H = top + rowH * metrics.length + 40;
+      const left = labelW, right = width - gainW - 10, bottom = top + rowH * metrics.length;
+      xs = linear(0.35, 0.95, left, right);
+      const svg = svgEl('svg', { viewBox: `0 0 ${width} ${H}`, role: 'img',
+        'aria-label': 'Over all motions the flight and height metrics reach an AUROC of about 0.8; within a flight band they fall to between 0.43 and 0.66. Next to the four intensity descriptors no kinematic metric adds more than 0.021, while the balance metric and the two pose checks add 0.04 to 0.07.' }, plot);
+      for (const v of [0.4, 0.5, 0.6, 0.7, 0.8, 0.9]) {
+        svgEl('line', { x1: xs(v), x2: xs(v), y1: top, y2: bottom, class: 'grid', style: v === 0.5 ? 'stroke: var(--chance); stroke-dasharray: 3 3' : '' }, svg);
+        if (!narrow || Math.round(v * 10) % 2 === 0) svgText(svg, xs(v), bottom + 16, v.toFixed(1), { 'text-anchor': 'middle' });
+      }
+      svgText(svg, (left + right) / 2, bottom + 32, 'AUROC for failure', { 'text-anchor': 'middle' });
+      svgText(svg, width - 6, 12, narrow ? 'gain' : 'gain over intensity', { 'text-anchor': 'end', 'font-size': 10.5 });
+      dots = metrics.map((row, i) => {
+        const yy = top + rowH * i + rowH / 2 + 6;
+        svgText(svg, left - 8, yy + 4, row.label, { 'text-anchor': 'end', class: 't-ink' });
+        const g = svgEl('g', { tabindex: 0 }, svg) as SVGGElement;
+        svgEl('line', { y1: yy, y2: yy, 'stroke-width': 2, style: `stroke: color-mix(in srgb, ${KIND_COLOR[row.kind]} 45%, transparent)` }, g);
+        svgEl('circle', { cy: yy, r: 5, style: `fill: ${KIND_COLOR[row.kind]}; stroke: var(--viz-surface)`, 'stroke-width': 1.5 }, g);
+        const gain = row.trackers[k].gain[0];
+        svgText(svg, width - 6, yy + 4, fmtSigned(gain, 3), { 'text-anchor': 'end', class: gain > 0.02 ? 't-strong' : '' });
+        const show = () => {
+          const t = row.trackers[k]; const sc = plot.getBoundingClientRect().width / width;
+          tip.show(xs(t[mode][0]) * sc, yy * sc, `${row.label} · ${t.tracker}`, [
+            { value: `${fmt(t.pooled[0], 3)} [${fmt(t.pooled[1], 2)}, ${fmt(t.pooled[2], 2)}]`, label: 'all motions' },
+            { value: `${fmt(t.band[0], 3)} [${fmt(t.band[1], 2)}, ${fmt(t.band[2], 2)}]`, label: 'within a flight band' },
+            { value: `${fmtSigned(t.gain[0], 3)}`, label: 'gain over intensity' },
+          ]);
+        };
+        g.addEventListener('pointerenter', show); g.addEventListener('focus', show);
+        g.addEventListener('pointerleave', () => tip.hide()); g.addEventListener('blur', () => tip.hide());
+        return { g, row };
+      });
+      move(false);
+    };
+
+    let redraw = () => {};
+    responsive(plot, (w) => { redraw = () => draw(w); draw(w); });
+    fill();
+  });
+</script>
