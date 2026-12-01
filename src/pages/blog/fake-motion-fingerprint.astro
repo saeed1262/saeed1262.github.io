@@ -122,8 +122,8 @@ auc = roc_auc_score(y, prob)`;
   <p>
     The article is split into a few parts. First I'll introduce the two fingerprints I tried and show how to
     compute them. Second, I'll test them on a toy walker where I know the right answer. Third, I'll run the real
-    test: an actor's motion capture against ZeroEGGS's output for the same speech. And finally I'll close with
-    the lessons I took away. The important pieces of code (Python, NumPy and SciPy) are included throughout.
+    test: an actor's motion capture against ZeroEGGS's output for the same speech. The important pieces of code
+    (Python, NumPy and SciPy) are included throughout.
   </p>
   <ul class="toc">
     <li><a href="#two-fingerprints">Two Fingerprints</a></li>
@@ -131,7 +131,6 @@ auc = roc_auc_score(y, prob)`;
     <li><a href="#zeroeggs">ZeroEGGS in a Nutshell</a></li>
     <li><a href="#real-gestures">Real Gestures</a></li>
     <li><a href="#whats-different">What's Different About ZeroEGGS</a></li>
-    <li><a href="#lessons">Lessons</a></li>
   </ul>
 
   <h2 id="two-fingerprints">Two Fingerprints</h2>
@@ -384,53 +383,6 @@ auc = roc_auc_score(y, prob)`;
     identical bone lengths, so the smaller ZeroEGGS motion isn't a units mix-up. And ZeroEGGS's weak fast motion
     still sits far above any noise floor, so noise can't explain its lower fast-tempo coherence.
   </p>
-
-  <h2 id="lessons">Lessons</h2>
-  <p>To finish, here are the things I took away from all this.</p>
-
-  <h3>Smoothness is the easy tell</h3>
-  <p>
-    If you want to spot generated motion without having examples of it, look at how much fast movement there is
-    first. It is cheap to compute, it needs no labels, and for ZeroEGGS it was the strongest signal. I suspect
-    this will be true of many learned models for a while, though it is also the easiest thing for a generator to
-    fix.
-  </p>
-
-  <h3>Coherence is about timing, not size</h3>
-  <p>
-    That's what makes coordination robust. Cleanup filters and changes in scale both change energy, but leave
-    coherence alone. If you compare motion from different pipelines, energy will happily mistake a cleaned
-    take for a fake one. Coordination won't.
-  </p>
-
-  <h3>Only measure where the signal survives</h3>
-  <p>
-    Coherence is only invariant to filtering in theory. In practice, once a band has been filtered away there is
-    nothing left to measure but leakage. Check where the spectrum hits its noise floor, and stop before it.
-  </p>
-
-  <h3>Steady isn't the same as right</h3>
-  <p>
-    Coherence tells you that two joints keep time, not that they keep the <em>right</em> time. Arms swinging with
-    the wrong leg are perfectly steady. Always look at the timing offset as well.
-  </p>
-
-  <h3>Coordination is where the interesting differences are</h3>
-  <p>
-    Smoothness tells you <em>that</em> motion is generated. Coordination across tempos tells you <em>how</em> it
-    differs, and for ZeroEGGS it points at something specific to fix: loosen the slow coupling between the arms
-    and torso, and let fast movements travel through the upper body.
-  </p>
-
-  <p>And the caveats, which are important:</p>
-  <ul>
-    <li>This is one actor, one model and one random seed. It is a case study of ZeroEGGS, not a claim about
-      generated motion in general.</li>
-    <li>The cleanup control is weak on this data, since the mocap was already smooth above 6 Hz, so a 6 Hz filter
-      changes little.</li>
-    <li>The Speech style has no training takes, so its three held-out takes used another unseen Speech take as
-      the style example.</li>
-  </ul>
 
   <h2 id="references">References</h2>
   <ol class="refs">

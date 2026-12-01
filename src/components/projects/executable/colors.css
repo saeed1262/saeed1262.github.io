@@ -1,0 +1,26 @@
+/* Colours for the "Plausible Is Not Executable" page: the paper's palette (identity colours for generators, amber only
+   for failure, the teal ramp only for best-of-N picks), with lighter variants for the dark theme. */
+.viz {
+  --g-mdm1000: #002d9c;
+  --g-mdm50: #1192e8;
+  --g-md: #8a3ffc;
+  --g-mm: #198038;
+  --g-real: var(--ink);
+  --fail: #c97a00;
+  --pick-random: #8d8d8d;
+  --pick-intensity: #009d9a;
+  --pick-all: #005d5d;
+  --pick-oracle: var(--ink);
+  --chance: #a8a8a8;
+}
+html.dark .viz {
+  --g-mdm1000: #78a9ff;
+  --g-mdm50: #33b1ff;
+  --g-md: #be95ff;
+  --g-mm: #42be65;
+  --fail: #f1a33a;
+  --pick-random: #8d8d8d;
+  --pick-intensity: #08bdba;
+  --pick-all: #bff6f4;
+  --chance: #6f6f6f;
+}

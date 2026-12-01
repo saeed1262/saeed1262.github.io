@@ -1,0 +1,104 @@
+---
+// Best-of-N selection against N (scripts/page_bestofn.py in the paper's repository; N = 4 is the paper's best-of-N
+// result): the pick's success rate for two predictors, a random pick and the oracle, and how much shorter the pick's
+// longest flight is than its prompt's average.
+import './colors.css';
+---
+<figure class="viz pne-bon">
+  <div class="viz__head">
+    <p class="viz__title">Best-of-N mostly keeps the tamest sample</p>
+    <p class="viz__sub">Generate N motions per prompt, keep the one a predictor rates most executable; 1,980 prompt and generator groups of four samples</p>
+  </div>
+  <div class="viz-controls">
+    <label class="pne-bon__n">N = <strong data-nval>4</strong> <input type="range" min="1" max="4" step="1" value="4" data-n aria-label="Number of samples per prompt" /></label>
+    <div class="viz-seg" role="group" aria-label="Tracker" data-trackers></div>
+  </div>
+  <div class="viz-legend">
+    <span><i style="background: var(--pick-intensity)"></i>pick by intensity only</span>
+    <span><i style="background: var(--pick-all)"></i>pick by all features</span>
+    <span><i class="dash" style="color: var(--pick-random)"></i>random pick</span>
+    <span><i class="dash" style="color: var(--pick-oracle)"></i>oracle (any sample works)</span>
+  </div>
+  <div class="viz__plot" data-plot></div>
+  <div class="pne-bon__read">
+    <p class="viz-readout" data-rate>77.1%<small>executed with the intensity-only pick</small></p>
+    <p class="viz-readout" data-shift>0.13 s<small>shorter longest flight than the prompt's average</small></p>
+  </div>
+  <figcaption class="viz__caption">
+    The predictor is the paper's: gradient boosting trained on ProtoMotions' verdicts with prompts held out, and GMT
+    scored as a check. “Intensity only” sees just the four intensity descriptors, so its pick is simply the tamest sample;
+    adding every other feature gains about one point. At N = 4 these are the paper's best-of-N numbers; smaller N average
+    over every subset of a group's four samples.
+  </figcaption>
+</figure>
+
+<style>
+  .pne-bon__n { display: inline-flex; align-items: center; gap: 0.5rem; }
+  .pne-bon__n input { width: 9rem; accent-color: var(--pick-intensity); }
+  .pne-bon__read { display: flex; flex-wrap: wrap; gap: 0.5rem 2.5rem; margin-top: 0.9rem; }
+  .pne-bon__read [data-rate] { color: var(--pick-intensity); }
+</style>
+
+<script>
+  import { onEachPage, responsive, svgEl, svgText, linear } from '@/scripts/viz';
+  import { bestOfN } from '@/data/projects/plausible-not-executable';
+
+  const TRACKERS = [['protomotions', 'ProtoMotions'], ['gmt', 'GMT']] as const;
+
+  onEachPage('.pne-bon', (root) => {
+    const plot = root.querySelector<HTMLElement>('[data-plot]')!;
+    const slider = root.querySelector<HTMLInputElement>('[data-n]')!;
+    const nval = root.querySelector<HTMLElement>('[data-nval]')!;
+    const rate = root.querySelector<HTMLElement>('[data-rate]')!;
+    const shift = root.querySelector<HTMLElement>('[data-shift]')!;
+    const seg = root.querySelector<HTMLElement>('[data-trackers]')!;
+    let k = 0;
+    TRACKERS.forEach(([, name], i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', String(i === 0));
+      b.addEventListener('click', () => { k = i; seg.querySelectorAll('button').forEach((o, j) => o.setAttribute('aria-pressed', String(j === i))); redraw(); });
+      seg.appendChild(b);
+    });
+    slider.addEventListener('input', () => redraw());
+
+    const readout = (n: number) => {
+      const P = bestOfN.predictors['intensity only'][TRACKERS[k][0]];
+      nval.textContent = String(n);
+      const small = (t: string) => { const s = document.createElement('small'); s.textContent = t; return s; };
+      rate.replaceChildren(`${(100 * P.pick[n - 1]).toFixed(1)}%`, small(`executed with the intensity-only pick (random: ${(100 * P.random[n - 1]).toFixed(1)}%)`));
+      const d = -P.flight_shift[n - 1];
+      shift.replaceChildren(n === 1 ? '0 s' : `${d.toFixed(2)} s`, small(n === 1 ? 'one sample: the pick is a random pick' : "shorter longest flight than the prompt's average"));
+    };
+
+    const draw = (width: number) => {
+      plot.replaceChildren();
+      const n = Number(slider.value); readout(n);
+      const t = TRACKERS[k][0], NS = bestOfN.N;
+      const H = Math.round(Math.min(280, Math.max(210, width * 0.45)));
+      const left = 40, right = 16, top = 10, bottom = H - 40;
+      const x = linear(1, 4, left + 20, width - right - 20);
+      const y = linear(60, 85, bottom, top);
+      const svg = svgEl('svg', { viewBox: `0 0 ${width} ${H}`, role: 'img',
+        'aria-label': `Success rises from ${(100 * bestOfN.predictors['intensity only'][t].pick[0]).toFixed(1)}% at N = 1 to ${(100 * bestOfN.predictors['intensity only'][t].pick[3]).toFixed(1)}% at N = 4 with the intensity-only pick, close to the oracle.` }, plot);
+      for (const v of [60, 65, 70, 75, 80, 85]) {
+        svgEl('line', { x1: left, x2: width - right, y1: y(v), y2: y(v), class: v === 60 ? 'axis' : 'grid' }, svg);
+        svgText(svg, left - 6, y(v) + 4, `${v}%`, { 'text-anchor': 'end' });
+      }
+      NS.forEach((v) => svgText(svg, x(v), bottom + 18, `N = ${v}`, { 'text-anchor': 'middle', class: v === n ? 't-strong' : '' }));
+      svgEl('line', { x1: x(n), x2: x(n), y1: top, y2: bottom, style: 'stroke: var(--axis)', 'stroke-dasharray': '2 3' }, svg);
+      const series: [number[], string, boolean][] = [
+        [bestOfN.predictors['intensity only'][t].random, 'var(--pick-random)', true],
+        [bestOfN.predictors['intensity only'][t].oracle, 'var(--pick-oracle)', true],
+        [bestOfN.predictors['all features'][t].pick, 'var(--pick-all)', false],
+        [bestOfN.predictors['intensity only'][t].pick, 'var(--pick-intensity)', false],
+      ];
+      for (const [vals, c, dash] of series) {
+        svgEl('polyline', { points: NS.map((v, i) => `${x(v)},${y(100 * vals[i])}`).join(' '), fill: 'none', 'stroke-width': dash ? 1.6 : 2.4,
+          'stroke-dasharray': dash ? '5 4' : '', style: `stroke: ${c}` }, svg);
+        if (!dash) NS.forEach((v, i) => svgEl('circle', { cx: x(v), cy: y(100 * vals[i]), r: v === n ? 5 : 3.4, style: `fill: ${c}; stroke: var(--viz-surface)`, 'stroke-width': 1.5 }, svg));
+      }
+    };
+
+    let redraw = () => {};
+    responsive(plot, (w) => { redraw = () => draw(w); draw(w); });
+  });
+</script>

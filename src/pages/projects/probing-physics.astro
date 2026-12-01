@@ -133,7 +133,6 @@ const codeGain = `def gain_from_layer(guess, layer, target, prompts):
     <li><a href="#floating">What Actually Goes Wrong</a></li>
     <li><a href="#warning">Can the Guess Warn Us Early?</a></li>
     <li><a href="#video">A Detour Into Video</a></li>
-    <li><a href="#lessons">Lessons</a></li>
     <li><a href="#limits">Limitations and What's Next</a></li>
     <li><a href="#citation">Citation</a></li>
   </ul>
@@ -460,36 +459,6 @@ const codeGain = `def gain_from_layer(guess, layer, target, prompts):
     plausibility isn't <em>linearly</em> decodable from the clean latent, but it is present there, and one simple transform
     exposes it. That doesn't show the transformer adds nothing. It does mean that a probe at chance is weak evidence that a
     property is absent.
-  </p>
-
-  <h2 id="lessons">Lessons</h2>
-  <h3>Compare a model with its own output first</h3>
-  <p>
-    A diffusion model's guess of the finished sample is computed from its activations, so it is the natural baseline for any
-    claim about what the activations know. Read it as carefully as the layers, with the same readers tuned the same way, and
-    report what the layer <em>adds</em> to it. In my case that one change made almost all of the hidden knowledge disappear.
-  </p>
-  <h3>Check that the method could have found something</h3>
-  <p>
-    A null result needs a positive control. Planting a small, known signal in the layer and recovering it is what turns
-    “the layer adds nothing” from an absence of evidence into evidence, and it also showed me which scores could not see small
-    gains (a pooled AUC near its ceiling barely moves).
-  </p>
-  <h3>Watch how much data the comparison has</h3>
-  <p>
-    With a few hundred examples, a 512-feature probe and a one-number baseline can trade places. My pilot study reached the
-    opposite conclusion from the full study for exactly this reason. A lead that persists as the training set grows is the
-    only kind I would trust now.
-  </p>
-  <h3>Look at what a label is made of</h3>
-  <p>
-    My gravity score looked like a measure of how fast bodies fall. It was mostly a measure of whether they float, which the
-    guess shows early. The one genuine case of the layers knowing more only appeared after the label was split.
-  </p>
-  <h3>Before calling something absent, try a simple transform</h3>
-  <p>
-    In the video latent, every linear readout was at chance and the signal was still there, one absolute value away. “Not
-    linearly decodable” and “not present” are different claims.
   </p>
 
   <h2 id="limits">Limitations and What's Next</h2>

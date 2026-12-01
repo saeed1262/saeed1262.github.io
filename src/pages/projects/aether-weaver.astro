@@ -120,7 +120,6 @@ const codeModulate = `def combine(user_tones, stage):
     <li><a href="#tone">The Affective Tone Mapper</a></li>
     <li><a href="#characters">Keeping Characters Recognisable</a></li>
     <li><a href="#results">Does It Work?</a></li>
-    <li><a href="#lessons">Lessons</a></li>
     <li><a href="#next">What's Next</a></li>
     <li><a href="#citation">Citation</a></li>
   </ul>
@@ -354,34 +353,6 @@ const codeModulate = `def combine(user_tones, stage):
     still gets things wrong. Measuring that directly, for example by counting continuity errors per thousand words,
     or by checking whether a story's emotional curve really follows the requested arc, would make a good next
     experiment.
-  </p>
-
-  <h2 id="lessons">Lessons</h2>
-  <h3>Give the model a world, not just a history</h3>
-  <p>
-    A summary of the story so far tells a language model what happened. It doesn't tell it what is true now.
-    Making the world state explicit, and giving a separate step the job of maintaining it, is the core idea of
-    Aether Weaver, and visual coherence is where the biggest improvement showed up.
-  </p>
-  <h3>A little structure goes a long way</h3>
-  <p>
-    The arc controller is just a list of stages with a threshold each. Simple, predictable rules gave the plots a
-    shape that the experts noticed: arc adherence went from 3.45 to 4.30.
-  </p>
-  <h3>Every medium needs its own vocabulary for a mood</h3>
-  <p>
-    Pass the word "mystery" to three different models and you get three unrelated ideas of mystery. Translating it
-    once, into words, sounds and visual cues, keeps them in step.
-  </p>
-  <h3>Pictures forget faster than words</h3>
-  <p>
-    The text stayed consistent much more easily than the images. Most of the inconsistency that remains comes from
-    drawing each scene from scratch.
-  </p>
-  <h3>Keep the writer in the loop</h3>
-  <p>
-    Making the scene graph readable and editable turns a black box into something a writer can steer, and it means
-    a mistake can be fixed in one place instead of in every scene that follows.
   </p>
 
   <h2 id="next">What's Next</h2>
