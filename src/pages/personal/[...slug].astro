@@ -19,7 +19,7 @@ const hero = imageFor(data.image);
 const [primary, ...secondary] = data.links;
 const ext = { target: '_blank', rel: 'noopener' };
 ---
-<BaseLayout title={data.title} description={data.description}>
+<BaseLayout title={data.title} description={data.description} ogImage={`/images/og/${project.id}.jpg`}>
   <article class="pp-page container">
     <a href="/#personal" class="pp-page__back">← Personal projects</a>
 

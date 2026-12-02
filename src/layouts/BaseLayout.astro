@@ -2,8 +2,6 @@
 import '@/styles/tokens.css';
 import '@/styles/fonts.css';
 import '@/styles/global.css';
-// Tailwind v4 (theme + utilities only, no preflight) for the React island hero.
-import '@/styles/tailwind.css';
 import { ClientRouter } from 'astro:transitions';
 import { site } from '@/data/site';
 import SiteHeader from '@/components/SiteHeader.astro';
@@ -140,9 +138,11 @@ const jsonLd = {
     <ClientRouter />
   </head>
   <body>
+    <a class="skip-link" href="#content">Skip to content</a>
     <div id="scroll-progress" transition:persist aria-hidden="true"></div>
     <div class="page-band" aria-hidden="true"></div>
     <SiteHeader />
+    <span id="content" tabindex="-1" class="skip-target"></span>
     <slot />
     <SiteFooter />
     <script>
@@ -158,6 +158,15 @@ const jsonLd = {
       document.addEventListener('astro:page-load', run);
     </script>
     <style is:global>
+      /* Hidden until a keyboard user tabs to it: the first stop on every page. */
+      .skip-link {
+        position: fixed; left: 1rem; top: 0.75rem; z-index: 100; padding: 0.55rem 1rem; border-radius: 999px;
+        background: var(--accent-from); color: var(--badge-text); font-size: var(--step--1); font-weight: 600;
+        transform: translateY(-200%); transition: transform 0.15s;
+      }
+      .skip-link:focus { transform: none; }
+      .skip-target { display: block; scroll-margin-top: 6rem; }
+      .skip-target:focus { outline: none; }
       #scroll-progress {
         position: fixed;
         top: 0;

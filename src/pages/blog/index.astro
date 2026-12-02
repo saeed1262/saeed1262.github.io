@@ -5,9 +5,9 @@ import { Image } from 'astro:assets';
 import { posts, postImage } from '@/data/posts';
 import { formatDateFull } from '@/utils/format';
 ---
-<BaseLayout title="Blog" description="Writing by Saeed Ghorbani on motion, machine learning and generative models.">
+<BaseLayout title="Blog" ogImage="/images/og/blog.jpg" description="Writing by Saeed Ghorbani on motion, machine learning and generative models.">
   <main class="blog container">
-    <SectionHeading kicker="Writing" title="Blog" />
+    <SectionHeading kicker="Writing" title="Blog" level="h1" />
     <p class="blog__feed"><a href="/feed.xml">Subscribe via RSS</a></p>
     <ul class="blog__list">
       {posts.map((p) => {

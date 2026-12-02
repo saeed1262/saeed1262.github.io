@@ -1,3 +1,7 @@
+- id: news-2026-plausible-not-executable
+  date: "2026-12-01"
+  text: "My new preprint is published: [\"Plausible Is Not Executable: What Text-to-Motion Metrics Miss on a Simulated Humanoid Robot\"](https://arxiv.org/abs/2612.00551). Check out the [project page](/projects/plausible-not-executable/)."
+
 - id: news-2026-probing-physics
   date: "2026-11-18"
   text: "My new preprint is published: [\"Probing Physics in Motion Diffusion Models Against Their Own Estimate\"](https://arxiv.org/abs/2611.24423). Check out the [project page](/projects/probing-physics/)."
