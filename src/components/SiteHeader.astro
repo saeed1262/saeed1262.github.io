@@ -1,7 +1,7 @@
 ---
 import { site } from '@/data/site';
 import AnimatedUnderline from '@/components/ui/AnimatedUnderline.astro';
-import { ThemeToggle } from '@/components/ui/theme-toggle';
+import ThemeToggle from '@/components/ui/ThemeToggle.astro';
 import SiteSearch from '@/components/SiteSearch.astro';
 ---
 <header class="nav" transition:persist data-pagefind-ignore="all">
@@ -16,7 +16,7 @@ import SiteSearch from '@/components/SiteSearch.astro';
       <a href="/cv/"><AnimatedUnderline>CV</AnimatedUnderline></a>
     </nav>
     <SiteSearch />
-    <ThemeToggle client:load class="nav__toggle" />
+    <ThemeToggle class="nav__toggle" />
   </div>
   <style>
     .nav { position: fixed; top: 0; inset-inline: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; padding: var(--space-sm) var(--space-md); backdrop-filter: blur(10px); background: color-mix(in srgb, var(--bg) 70%, transparent); border-bottom: 1px solid var(--border); }

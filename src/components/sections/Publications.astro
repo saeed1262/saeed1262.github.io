@@ -3,6 +3,9 @@ import { getCollection } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 import SectionHeading from '@/components/ui/SectionHeading.astro';
 
+// On /publications/ this section is the whole page: its heading is the page's h1, and it isn't "selected".
+interface Props { standalone?: boolean }
+const { standalone = false } = Astro.props;
 const pubs = (await getCollection('publications')).sort((a, b) => b.data.year - a.data.year);
 
 function slugify(s: string): string {
@@ -42,8 +45,8 @@ function toBibtex(p: CollectionEntry<'publications'>): string {
 }`;
 }
 ---
-<section id="publications" class="pubs container">
-  <SectionHeading kicker="Research" title="Selected publications" />
+<section id="publications" class:list={['pubs container', { 'pubs--page': standalone }]}>
+  <SectionHeading kicker="Research" title={standalone ? 'Publications' : 'Selected publications'} level={standalone ? 'h1' : 'h2'} />
 
   <div class="pubs__filters">
     <button type="button" class="pubs__pill is-active" data-filter="all">All</button>
@@ -84,6 +87,7 @@ function toBibtex(p: CollectionEntry<'publications'>): string {
 
   <style>
     .pubs { padding-block: var(--space-xl); }
+    .pubs--page { padding-top: 9rem; }
     .pubs__list { display: grid; gap: var(--space-sm); }
 
     .pubs__filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: var(--space-md); }

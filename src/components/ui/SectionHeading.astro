@@ -1,10 +1,12 @@
 ---
-interface Props { kicker?: string; title: string; }
-const { kicker, title } = Astro.props;
+// `level` makes the title the page's main heading when the section is the whole page (h2 on the home page).
+interface Props { kicker?: string; title: string; level?: 'h1' | 'h2' }
+const { kicker, title, level = 'h2' } = Astro.props;
+const Title = level;
 ---
 <header class="sh">
   {kicker && <p class="sh__kicker"><span class="diamond" aria-hidden="true"></span> {kicker}</p>}
-  <h2 class="sh__title">{title}</h2>
+  <Title class="sh__title">{title}</Title>
   <style>
     .sh { margin-bottom: var(--space-lg); }
     .sh__kicker { color: var(--gold-text); font-variant: small-caps; letter-spacing: 0.18em; text-transform: uppercase; font-size: var(--step--1); }

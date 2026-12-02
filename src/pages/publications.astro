@@ -2,11 +2,8 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Publications from '@/components/sections/Publications.astro';
 ---
-<BaseLayout title="Publications" description="Selected publications by Saeed Ghorbani in machine learning, computer vision, and generative models.">
+<BaseLayout title="Publications" ogImage="/images/og/publications.jpg" description="Selected publications by Saeed Ghorbani in machine learning, computer vision, and generative models.">
   <main>
-    <div class="container" style="padding-top: var(--space-xl)">
-      <h1 style="font-size: var(--step-4)">Publications</h1>
-    </div>
-    <Publications />
+    <Publications standalone />
   </main>
 </BaseLayout>

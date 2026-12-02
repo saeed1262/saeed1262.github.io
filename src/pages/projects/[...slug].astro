@@ -29,7 +29,7 @@ const ribbon: RibbonItem[] = [
   ...(tags.length > 0 ? [{ label: 'Tags', tags }] : []),
 ];
 ---
-<BaseLayout title={project.data.title} description={project.data.description}>
+<BaseLayout title={project.data.title} description={project.data.description} ogImage={`/images/og/${project.id}.jpg`}>
   <article class="project container">
     <a href="/#projects" class="project__back">← Projects</a>
     <h1>{project.data.title}</h1>
@@ -46,7 +46,8 @@ const ribbon: RibbonItem[] = [
     .project__back { color: var(--accent-from); font-size: var(--step--1); }
     .project h1 { font-size: var(--step-4); margin-top: var(--space-sm); }
     .project__desc { color: var(--text-muted); margin-top: var(--space-sm); }
-    .project__hero { border-radius: 12px; margin-block: var(--space-md); width: 100%; height: auto; }
+    /* Tall images (MoVi's) are capped in height and centred rather than filling the screen; nothing is cropped. */
+    .project__hero { display: block; border-radius: 12px; margin: var(--space-md) auto; width: auto; max-width: 100%; height: auto; max-height: 30rem; }
     .project__cta { margin-block: var(--space-md); }
     .project__body { margin-top: var(--space-lg); }
     .project__body :global(p) { margin-bottom: var(--space-sm); }

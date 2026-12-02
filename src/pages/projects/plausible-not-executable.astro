@@ -16,7 +16,7 @@ import '@/styles/viz.css';
 // Title, description, tags and paper link come from the project's entry in src/content/projects/.
 const project = (await getEntry('projects', 'plausible-not-executable'))!;
 // The arXiv ID once arXiv announces the paper (e.g. '2612.01234'); while it is empty the page shows no arXiv links.
-const ARXIV = '';
+const ARXIV = '2612.00551';
 const paperUrl = project.data.url ?? (ARXIV ? `https://arxiv.org/abs/${ARXIV}` : undefined);
 const pdfUrl = ARXIV ? `https://arxiv.org/pdf/${ARXIV}` : undefined;
 const codeUrl = ARXIV ? `https://arxiv.org/src/${ARXIV}/anc` : undefined;
